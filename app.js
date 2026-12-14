@@ -115,6 +115,7 @@ function render() {
   renderSummary();
   renderChart();
   renderTransactions();
+  renderBudget();
 }
 
 $('date').value = new Date().toLocaleDateString('en-CA');
@@ -168,4 +169,36 @@ $('exportBtn').addEventListener('click', () => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+
+const BUDGET_KEY = 'clearspend-monthly-budget-v1';
+function renderBudget() {
+  let budget = 0;
+  try { budget = Number(localStorage.getItem(BUDGET_KEY)) || 0; } catch {}
+  const month = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const spent = sum(transactions.filter(t => t.type === 'expense' && t.date.startsWith(month)));
+  const status = $('budgetStatus');
+  if (budget <= 0) {
+    status.textContent = 'Set a monthly budget to track your progress.';
+    $('budgetFill').style.width = '0%';
+    $('budgetFill').classList.remove('over');
+    return;
+  }
+  const percent = spent / budget * 100;
+  status.textContent = money.format(spent) + ' of ' + money.format(budget) + ' spent — ' +
+    (percent > 100 ? 'Over budget!' : percent >= 80 ? 'Approaching your limit.' : 'On track.');
+  $('budgetFill').style.width = Math.min(100, percent) + '%';
+  $('budgetFill').classList.toggle('over', percent > 100);
+}
+$('budgetForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const amount = Number($('budgetAmount').value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999) return;
+  try { localStorage.setItem(BUDGET_KEY, String(amount)); renderBudget(); }
+  catch { $('budgetStatus').textContent = 'Could not save budget in browser storage.'; }
+});
+try {
+  const savedBudget = localStorage.getItem(BUDGET_KEY);
+  if (savedBudget) $('budgetAmount').value = savedBudget;
+} catch {}
+
 render();
