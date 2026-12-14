@@ -2,8 +2,17 @@
 
 // ClearSpend: browser-only expense tracking, no accounts or server needed.
 const STORAGE_KEY = 'clearspend-transactions-v1';
-const CURRENCY = 'USD'; // Change to 'LKR' for Sri Lankan rupees.
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
+const CURRENCY_KEY = 'clearspend-display-currency-v1';
+const SUPPORTED_CURRENCIES = ['USD', 'LKR', 'EUR', 'GBP', 'INR', 'SGD', 'AUD', 'CAD', 'JPY'];
+function readCurrency() {
+  try {
+    const saved = localStorage.getItem(CURRENCY_KEY);
+    return SUPPORTED_CURRENCIES.includes(saved) ? saved : 'USD';
+  } catch { return 'USD'; }
+}
+let CURRENCY = readCurrency();
+// Formatting only: currency selection never converts existing amounts.
+let money = new Intl.NumberFormat('en-US', {style: 'currency', currency: CURRENCY});
 const $ = (id) => document.getElementById(id);
 const THEME_KEY = 'clearspend-theme-v1';
 function applyTheme(theme) {
@@ -15,6 +24,16 @@ function applyTheme(theme) {
   document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1220' : '#f5f7fb';
 }
 applyTheme(document.documentElement.dataset.theme);
+$('currencySelect').value = CURRENCY;
+$('currencySelect').addEventListener('change', () => {
+  const next = $('currencySelect').value;
+  if (!SUPPORTED_CURRENCIES.includes(next)) return;
+  try { localStorage.setItem(CURRENCY_KEY, next); }
+  catch { $('currencySelect').value = CURRENCY; alert('Unable to save currency preference.'); return; }
+  CURRENCY = next;
+  money = new Intl.NumberFormat('en-US', {style: 'currency', currency: CURRENCY});
+  render();
+});
 
 
 function loadTransactions() {
@@ -430,7 +449,12 @@ function validateBackup(data) {
     names.add(name.toLowerCase());
     return name;
   });
-  return {transactions: validTransactions, customCategories: validCategories, monthlyBudget: data.monthlyBudget};
+  // Older backups may omit currency; keep the current display preference in that case.
+  if (data.currency !== undefined && !SUPPORTED_CURRENCIES.includes(data.currency)) {
+    throw new Error('The backup contains an unsupported currency.');
+  }
+  return {transactions: validTransactions, customCategories: validCategories,
+    monthlyBudget: data.monthlyBudget, currency: data.currency ?? CURRENCY};
 }
 
 $('restoreFile').addEventListener('change', async event => {
@@ -442,16 +466,17 @@ $('restoreFile').addEventListener('change', async event => {
     const parsed = JSON.parse(await file.text());
     const restored = validateBackup(parsed);
     const answer = confirm('Restore ' + restored.transactions.length + ' transactions and ' +
-      restored.customCategories.length + ' custom categories? This REPLACES the current transactions, categories, and budget in this browser. Download a backup first if needed.');
+      restored.customCategories.length + ' custom categories? This REPLACES the current transactions, categories, budget, and display currency in this browser. Download a backup first if needed.');
     if (!answer) { message.textContent = 'Restore canceled. Nothing changed.'; return; }
 
-    const keys = [STORAGE_KEY, CATEGORY_KEY, BUDGET_KEY];
+    const keys = [STORAGE_KEY, CATEGORY_KEY, BUDGET_KEY, CURRENCY_KEY];
     const before = keys.map(key => localStorage.getItem(key));
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(restored.transactions));
       localStorage.setItem(CATEGORY_KEY, JSON.stringify(restored.customCategories));
       if (restored.monthlyBudget === null) localStorage.removeItem(BUDGET_KEY);
       else localStorage.setItem(BUDGET_KEY, String(restored.monthlyBudget));
+      localStorage.setItem(CURRENCY_KEY, restored.currency);
     } catch (error) {
       // Best-effort rollback so a storage failure doesn't leave a partial restore.
       keys.forEach((key, index) => {
@@ -462,6 +487,9 @@ $('restoreFile').addEventListener('change', async event => {
     }
     transactions = restored.transactions;
     customCategories = restored.customCategories;
+    CURRENCY = restored.currency;
+    money = new Intl.NumberFormat('en-US', {style: 'currency', currency: CURRENCY});
+    $('currencySelect').value = CURRENCY;
     resetTransactionForm();
     refreshCategories(defaultCategories[0]);
     $('budgetAmount').value = restored.monthlyBudget ?? '';
