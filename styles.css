@@ -49,3 +49,9 @@
 [data-theme="dark"] .negative,[data-theme="dark"] .money-expense{color:#ff9b9b}
 [data-theme="dark"] .primary{background:#ededed;color:#171717}
 [data-theme="dark"] .primary:hover{background:#d2d2d2}
+
+/* Fully dark surfaces: no white buttons or controls in dark mode. */
+[data-theme="dark"] .primary{background:#3d3d3d;color:#e8e8e8;border:1px solid #585858}
+[data-theme="dark"] .primary:hover{background:#4a4a4a}
+[data-theme="dark"] .primary:focus-visible,[data-theme="dark"] .outline:focus-visible{outline:2px solid #9b9b9b;outline-offset:2px}
+[data-theme="dark"] input[type="date"]{color-scheme:dark}
