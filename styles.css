@@ -5,3 +5,23 @@
 
 /* Six-month expense chart */
 .monthly-panel{margin-bottom:22px}.monthly-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:200px;padding-top:12px}.monthly-column{min-width:0;display:flex;flex-direction:column;align-items:center;gap:9px}.monthly-value{font-size:11px;color:#66758d;text-align:center;overflow-wrap:anywhere}.monthly-track{height:135px;width:100%;max-width:90px;background:#edf2f7;border-radius:8px;overflow:hidden;display:flex;align-items:flex-end}.monthly-fill{width:100%;background:#3876ce;border-radius:8px 8px 0 0;transition:height .2s}.monthly-label{font-size:12px;color:#66758d}@media(max-width:680px){.monthly-chart{gap:5px}.monthly-value{font-size:10px}.monthly-label{font-size:11px}}
+
+/* Theme switch: dark mode */
+.header-actions{display:flex;flex-wrap:wrap;gap:10px}.theme-toggle{white-space:nowrap}
+:root[data-theme="dark"]{color-scheme:dark;color:#e8eef8;background:#0b1220}
+[data-theme="dark"] .main{color:#e8eef8}
+[data-theme="dark"] .panel,[data-theme="dark"] .metric:not(.balance){background:#172235;border-color:#2d3c54;box-shadow:none}
+[data-theme="dark"] .metric.balance{background:#243955;border-color:#395574}
+[data-theme="dark"] .outline{background:#1c2a40;color:#e8eef8;border-color:#3a4c66}
+[data-theme="dark"] .outline:hover{background:#293b55}
+[data-theme="dark"] input,[data-theme="dark"] select{background:#111c2d;color:#e8eef8;border-color:#3b4b62}
+[data-theme="dark"] input::placeholder{color:#8b9bb2}
+[data-theme="dark"] label{color:#c2d0e3}
+[data-theme="dark"] .eyebrow,[data-theme="dark"] .muted,[data-theme="dark"] .metric-label,[data-theme="dark"] .sub,[data-theme="dark"] .monthly-value,[data-theme="dark"] .monthly-label,[data-theme="dark"] #budgetStatus,[data-theme="dark"] th,[data-theme="dark"] footer,[data-theme="dark"] .empty,[data-theme="dark"] .chart-empty{color:#a6b5ca}
+[data-theme="dark"] .pill{background:#293b53;color:#c6d8f0}
+[data-theme="dark"] th{border-bottom-color:#34435a}
+[data-theme="dark"] td{border-bottom-color:#2a3950}
+[data-theme="dark"] .bar-track,[data-theme="dark"] .monthly-track,[data-theme="dark"] .budget-track{background:#2b3a50}
+[data-theme="dark"] .positive,[data-theme="dark"] .money-income{color:#54d9ad}
+[data-theme="dark"] .negative,[data-theme="dark"] .money-expense{color:#ff9297}
+@media(max-width:680px){.header-actions{width:100%}.header-actions .outline{flex:1;padding:11px 8px;font-size:13px}}
