@@ -21,7 +21,7 @@ function applyTheme(theme) {
   $('themeToggle').textContent = dark ? '☀️ Light mode' : '🌙 Dark mode';
   $('themeToggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   $('themeToggle').setAttribute('aria-pressed', String(dark));
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1220' : '#f5f7fb';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f5f7fb';
 }
 applyTheme(document.documentElement.dataset.theme);
 $('currencySelect').value = CURRENCY;
@@ -146,7 +146,7 @@ function refreshCategories(selected = $('category').value) {
 }
 $('categoryForm').addEventListener('submit', event => {
   event.preventDefault();
-  const name = $('newCategory').value.trim().replace(/\\s+/g, ' ');
+  const name = $('newCategory').value.trim().replace(/\s+/g, ' ');
   if (!name || name.length > 30) {
     $('categoryMessage').textContent = 'Use a category name up to 30 characters.';
     return;
