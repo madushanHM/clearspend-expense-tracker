@@ -5,6 +5,21 @@ const STORAGE_KEY = 'clearspend-transactions-v1';
 const CURRENCY = 'USD'; // Change to 'LKR' for Sri Lankan rupees.
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
 const $ = (id) => document.getElementById(id);
+const THEME_KEY = 'clearspend-theme-v1';
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('themeToggle').textContent = dark ? '☀️ Light mode' : '🌙 Dark mode';
+  $('themeToggle').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  $('themeToggle').setAttribute('aria-pressed', String(dark));
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1220' : '#f5f7fb';
+}
+applyTheme(document.documentElement.dataset.theme);
+$('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* Theme still works for this visit. */ }
+});
 
 function loadTransactions() {
   try {
