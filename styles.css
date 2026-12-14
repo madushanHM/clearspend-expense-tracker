@@ -72,3 +72,6 @@
 
 /* Backup and restore controls */
 .backup-panel{margin-bottom:22px}.backup-panel .muted{margin:8px 0 15px}.backup-actions{display:flex;flex-wrap:wrap;gap:10px}.backup-actions .outline{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}.backup-upload{cursor:pointer}.backup-actions input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}.backup-actions input[type=file]:focus-visible+.backup-upload{outline:2px solid #777}@media(max-width:480px){.backup-actions>*:not(input){width:100%}}
+
+/* Saved display currency; works in both light and pure-black themes. */
+.currency-control{display:flex;align-items:center;gap:8px}.currency-control label{margin:0;white-space:nowrap}.currency-control select{width:auto;max-width:210px;min-height:43px;padding:9px 10px;font-size:13px}[data-theme="dark"] .currency-control select{background:#000;color:#e6e6e6;border-color:#333}@media(max-width:600px){.currency-control{width:100%;justify-content:space-between}.currency-control select{flex:1;max-width:none}}
