@@ -79,10 +79,78 @@ function renderChart() {
   }
 }
 
+
+// Custom categories are stored separately from transactions, preserving historical records.
+const CATEGORY_KEY = 'clearspend-custom-categories-v1';
+const defaultCategories = Array.from($('category').options, option => option.value);
+function loadCustomCategories() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CATEGORY_KEY) || '[]');
+    return Array.isArray(saved) ? [...new Set(saved.filter(v => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= 30 && !defaultCategories.some(d => d.toLowerCase() === v.toLowerCase())))] : [];
+  } catch { return []; }
+}
+let customCategories = loadCustomCategories();
+function refreshCategories(selected = $('category').value) {
+  const available = [...defaultCategories, ...customCategories];
+  // Keep old transaction categories selectable while editing, even if removed from the custom list.
+  if (selected && !available.includes(selected)) available.push(selected);
+  $('category').replaceChildren(...available.map(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    return option;
+  }));
+  $('category').value = available.includes(selected) ? selected : defaultCategories[0];
+  const list = $('customCategoryList');
+  list.replaceChildren();
+  for (const name of customCategories) {
+    const chip = document.createElement('span');
+    chip.className = 'category-chip';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.title = 'Remove ' + name + ' from category options';
+    remove.setAttribute('aria-label', remove.title);
+    remove.addEventListener('click', () => {
+      const next = customCategories.filter(item => item !== name);
+      try { localStorage.setItem(CATEGORY_KEY, JSON.stringify(next)); }
+      catch { $('categoryMessage').textContent = 'Could not save category changes.'; return; }
+      customCategories = next;
+      refreshCategories($('category').value === name ? defaultCategories[0] : $('category').value);
+      $('categoryMessage').textContent = 'Category removed from choices. Existing transactions are unchanged.';
+    });
+    chip.append(label, remove);
+    list.append(chip);
+  }
+}
+$('categoryForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('newCategory').value.trim().replace(/\\s+/g, ' ');
+  if (!name || name.length > 30) {
+    $('categoryMessage').textContent = 'Use a category name up to 30 characters.';
+    return;
+  }
+  if ([...defaultCategories, ...customCategories].some(v => v.toLowerCase() === name.toLowerCase())) {
+    $('categoryMessage').textContent = 'That category already exists.';
+    return;
+  }
+  const next = [...customCategories, name];
+  try { localStorage.setItem(CATEGORY_KEY, JSON.stringify(next)); }
+  catch { $('categoryMessage').textContent = 'Could not save the new category.'; return; }
+  customCategories = next;
+  refreshCategories(name);
+  $('newCategory').value = '';
+  $('categoryMessage').textContent = 'Category added. It is selected above.';
+});
+refreshCategories();
+
 let editingId = null;
 function resetTransactionForm() {
   editingId = null;
   $('transactionForm').reset();
+  refreshCategories(defaultCategories[0]);
   $('date').value = new Date().toLocaleDateString('en-CA');
   $('transactionSubmit').textContent = '+ Add transaction';
   $('cancelEdit').hidden = true;
@@ -94,7 +162,7 @@ function startEditing(id) {
   $('description').value = t.description;
   $('amount').value = t.amount;
   $('type').value = t.type;
-  $('category').value = t.category;
+  refreshCategories(t.category);
   $('date').value = t.date;
   $('transactionSubmit').textContent = 'Save changes';
   $('cancelEdit').hidden = false;
