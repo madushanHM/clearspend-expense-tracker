@@ -15,11 +15,7 @@ function applyTheme(theme) {
   document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1220' : '#f5f7fb';
 }
 applyTheme(document.documentElement.dataset.theme);
-$('themeToggle').addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  try { localStorage.setItem(THEME_KEY, next); } catch { /* Theme still works for this visit. */ }
-});
+
 
 function loadTransactions() {
   try {
