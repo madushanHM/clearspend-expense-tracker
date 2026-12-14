@@ -1,0 +1,171 @@
+'use strict';
+
+// ClearSpend: browser-only expense tracking, no accounts or server needed.
+const STORAGE_KEY = 'clearspend-transactions-v1';
+const CURRENCY = 'USD'; // Change to 'LKR' for Sri Lankan rupees.
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
+const $ = (id) => document.getElementById(id);
+
+function loadTransactions() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((t) => t && typeof t.id === 'string' &&
+      typeof t.description === 'string' && Number.isFinite(t.amount) &&
+      t.amount > 0 && ['income', 'expense'].includes(t.type) &&
+      typeof t.category === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date));
+  } catch {
+    return [];
+  }
+}
+
+let transactions = loadTransactions();
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+const sum = (items) => items.reduce((total, item) => total + item.amount, 0);
+
+function renderSummary() {
+  const income = sum(transactions.filter((t) => t.type === 'income'));
+  const expenses = sum(transactions.filter((t) => t.type === 'expense'));
+  $('income').textContent = money.format(income);
+  $('expenses').textContent = money.format(expenses);
+  $('balance').textContent = money.format(income - expenses);
+}
+
+function renderChart() {
+  const totals = new Map();
+  for (const t of transactions) {
+    if (t.type === 'expense') totals.set(t.category, (totals.get(t.category) || 0) + t.amount);
+  }
+  const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+  const chart = $('chart');
+  chart.replaceChildren();
+  if (!sorted.length) {
+    const empty = document.createElement('p');
+    empty.className = 'chart-empty';
+    empty.textContent = 'Add an expense to see your breakdown.';
+    chart.append(empty);
+    return;
+  }
+  const largest = sorted[0][1];
+  for (const [category, total] of sorted) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const label = document.createElement('div');
+    label.className = 'bar-label';
+    const name = document.createElement('span');
+    name.textContent = category;
+    const value = document.createElement('strong');
+    value.textContent = money.format(total);
+    label.append(name, value);
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.style.width = `${(total / largest) * 100}%`;
+    track.append(fill);
+    bar.append(label, track);
+    chart.append(bar);
+  }
+}
+
+function renderTransactions() {
+  const query = $('search').value.trim().toLowerCase();
+  const type = $('filter').value;
+  const filtered = transactions.filter((t) =>
+    (type === 'all' || t.type === type) &&
+    (t.description.toLowerCase().includes(query) || t.category.toLowerCase().includes(query))
+  ).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const body = $('transactionRows');
+  body.replaceChildren();
+  $('emptyState').hidden = filtered.length !== 0;
+  for (const t of filtered) {
+    const tr = document.createElement('tr');
+    const description = document.createElement('td');
+    description.textContent = t.description;
+    const category = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = t.category;
+    category.append(pill);
+    const date = document.createElement('td');
+    date.textContent = t.date;
+    const amount = document.createElement('td');
+    amount.className = t.type === 'income' ? 'money-income' : 'money-expense';
+    amount.textContent = `${t.type === 'income' ? '+' : '−'}${money.format(t.amount)}`;
+    const action = document.createElement('td');
+    const button = document.createElement('button');
+    button.className = 'delete';
+    button.textContent = '×';
+    button.type = 'button';
+    button.title = `Delete ${t.description}`;
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => {
+      if (!confirm(`Delete "${t.description}"?`)) return;
+      transactions = transactions.filter((item) => item.id !== t.id);
+      save();
+      render();
+    });
+    action.append(button);
+    tr.append(description, category, date, amount, action);
+    body.append(tr);
+  }
+}
+
+function render() {
+  renderSummary();
+  renderChart();
+  renderTransactions();
+}
+
+$('date').value = new Date().toLocaleDateString('en-CA');
+$('transactionForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const description = $('description').value.trim();
+  const amount = Number($('amount').value);
+  const date = $('date').value;
+  if (!description || !Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    $('formMessage').textContent = 'Please enter a valid description, amount, and date.';
+    return;
+  }
+  transactions.push({
+    id: crypto.randomUUID(), description, amount, date,
+    type: $('type').value, category: $('category').value,
+    createdAt: Date.now()
+  });
+  try {
+    save();
+  } catch {
+    $('formMessage').textContent = 'Could not save: browser storage may be full or disabled.';
+    transactions.pop();
+    return;
+  }
+  $('transactionForm').reset();
+  $('date').value = new Date().toLocaleDateString('en-CA');
+  $('formMessage').textContent = 'Transaction saved successfully.';
+  render();
+});
+$('search').addEventListener('input', renderTransactions);
+$('filter').addEventListener('change', renderTransactions);
+$('exportBtn').addEventListener('click', () => {
+  if (!transactions.length) {
+    alert('Add a transaction before exporting.');
+    return;
+  }
+  const csvCell = (value) => {
+    const safe = String(value).replace(/^[\s]*[=+\-@]/, "'$&");
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const rows = [['Date', 'Description', 'Type', 'Category', 'Amount'],
+    ...transactions.map((t) => [t.date, t.description, t.type, t.category, t.amount])];
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'clearspend-transactions.csv';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
