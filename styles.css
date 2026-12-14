@@ -63,3 +63,6 @@
 [data-theme="dark"] .outline:hover,[data-theme="dark"] .primary:hover{background:#101010}
 [data-theme="dark"] .bar-track,[data-theme="dark"] .monthly-track,[data-theme="dark"] .budget-track{background:#181818}
 [data-theme="dark"] th,[data-theme="dark"] td{border-bottom-color:#252525}
+
+/* Transaction editing */
+.cancel-edit{width:100%;margin-top:10px}.cancel-edit[hidden]{display:none}.row-actions{display:flex;align-items:center;gap:4px;white-space:nowrap}.edit-transaction{border:0;background:transparent;color:#2866c5;font-size:12px;font-weight:700;padding:8px;cursor:pointer}[data-theme="dark"] .edit-transaction{color:#c5c5c5}.edit-transaction:hover{text-decoration:underline}.editing-row{outline:1px solid #4b8be5;outline-offset:-1px}[data-theme="dark"] .editing-row{outline-color:#777}
