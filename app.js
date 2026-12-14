@@ -367,4 +367,114 @@ try {
   if (savedBudget) $('budgetAmount').value = savedBudget;
 } catch {}
 
+
+/* Versioned, browser-only JSON backup and restore. */
+$('backupBtn').addEventListener('click', () => {
+  const budgetRaw = localStorage.getItem(BUDGET_KEY);
+  const budget = budgetRaw === null ? null : Number(budgetRaw);
+  const backup = {
+    app: 'ClearSpend',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    currency: CURRENCY,
+    transactions,
+    customCategories,
+    monthlyBudget: Number.isFinite(budget) && budget > 0 ? budget : null
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'clearspend-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('backupMessage').textContent = 'Backup downloaded. Keep this file somewhere safe.';
+});
+
+function validateBackup(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      data.app !== 'ClearSpend' || data.version !== 1 ||
+      !Array.isArray(data.transactions) || !Array.isArray(data.customCategories) ||
+      !(data.monthlyBudget === null || (typeof data.monthlyBudget === 'number' &&
+        Number.isFinite(data.monthlyBudget) && data.monthlyBudget > 0 && data.monthlyBudget <= 999999999))) {
+    throw new Error('This is not a supported ClearSpend backup.');
+  }
+  if (data.transactions.length > 100000 || data.customCategories.length > 500) {
+    throw new Error('Backup exceeds supported limits.');
+  }
+  const ids = new Set();
+  const validTransactions = data.transactions.map(t => {
+    if (!t || typeof t !== 'object' || Array.isArray(t) ||
+        typeof t.id !== 'string' || !t.id || ids.has(t.id) ||
+        typeof t.description !== 'string' || !t.description.trim() || t.description.length > 70 ||
+        typeof t.category !== 'string' || !t.category.trim() || t.category.length > 100 ||
+        !['income', 'expense'].includes(t.type) ||
+        typeof t.amount !== 'number' || !Number.isFinite(t.amount) ||
+        t.amount <= 0 || t.amount > 999999999 ||
+        typeof t.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(t.date) ||
+        Number.isNaN(new Date(t.date + 'T00:00:00').getTime()) ||
+        (t.createdAt !== undefined && (!Number.isFinite(t.createdAt) || t.createdAt < 0))) {
+      throw new Error('The backup contains an invalid transaction.');
+    }
+    ids.add(t.id);
+    return {id: t.id, description: t.description, amount: t.amount,
+      date: t.date, type: t.type, category: t.category, createdAt: t.createdAt ?? 0};
+  });
+  const names = new Set(defaultCategories.map(x => x.toLowerCase()));
+  const validCategories = data.customCategories.map(name => {
+    if (typeof name !== 'string' || !name.trim() || name.trim() !== name ||
+        name.length > 30 || names.has(name.toLowerCase())) {
+      throw new Error('The backup contains an invalid or duplicate custom category.');
+    }
+    names.add(name.toLowerCase());
+    return name;
+  });
+  return {transactions: validTransactions, customCategories: validCategories, monthlyBudget: data.monthlyBudget};
+}
+
+$('restoreFile').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const message = $('backupMessage');
+  try {
+    if (file.size > 10 * 1024 * 1024) throw new Error('Choose a JSON backup smaller than 10 MB.');
+    const parsed = JSON.parse(await file.text());
+    const restored = validateBackup(parsed);
+    const answer = confirm('Restore ' + restored.transactions.length + ' transactions and ' +
+      restored.customCategories.length + ' custom categories? This REPLACES the current transactions, categories, and budget in this browser. Download a backup first if needed.');
+    if (!answer) { message.textContent = 'Restore canceled. Nothing changed.'; return; }
+
+    const keys = [STORAGE_KEY, CATEGORY_KEY, BUDGET_KEY];
+    const before = keys.map(key => localStorage.getItem(key));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(restored.transactions));
+      localStorage.setItem(CATEGORY_KEY, JSON.stringify(restored.customCategories));
+      if (restored.monthlyBudget === null) localStorage.removeItem(BUDGET_KEY);
+      else localStorage.setItem(BUDGET_KEY, String(restored.monthlyBudget));
+    } catch (error) {
+      // Best-effort rollback so a storage failure doesn't leave a partial restore.
+      keys.forEach((key, index) => {
+        try { if (before[index] === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, before[index]); } catch {}
+      });
+      throw new Error('Browser storage could not save the restore. Existing data was kept where possible.');
+    }
+    transactions = restored.transactions;
+    customCategories = restored.customCategories;
+    resetTransactionForm();
+    refreshCategories(defaultCategories[0]);
+    $('budgetAmount').value = restored.monthlyBudget ?? '';
+    $('search').value = '';
+    $('filter').value = 'all';
+    $('formMessage').textContent = '';
+    render();
+    message.textContent = 'Restore complete: ' + transactions.length + ' transactions loaded.';
+  } catch (error) {
+    message.textContent = error instanceof SyntaxError ? 'Invalid JSON file. Nothing was restored.' : error.message;
+  } finally {
+    event.target.value = '';
+  }
+});
+
 render();
