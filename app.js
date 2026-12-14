@@ -79,6 +79,35 @@ function renderChart() {
   }
 }
 
+let editingId = null;
+function resetTransactionForm() {
+  editingId = null;
+  $('transactionForm').reset();
+  $('date').value = new Date().toLocaleDateString('en-CA');
+  $('transactionSubmit').textContent = '+ Add transaction';
+  $('cancelEdit').hidden = true;
+}
+function startEditing(id) {
+  const t = transactions.find(item => item.id === id);
+  if (!t) return;
+  editingId = id;
+  $('description').value = t.description;
+  $('amount').value = t.amount;
+  $('type').value = t.type;
+  $('category').value = t.category;
+  $('date').value = t.date;
+  $('transactionSubmit').textContent = 'Save changes';
+  $('cancelEdit').hidden = false;
+  $('formMessage').textContent = 'Editing transaction — change the fields, then save.';
+  renderTransactions();
+  $('transactionForm').scrollIntoView({behavior:'smooth',block:'start'});
+  $('description').focus({preventScroll:true});
+}
+$('cancelEdit').addEventListener('click', () => {
+  resetTransactionForm();
+  $('formMessage').textContent = 'Editing canceled.';
+  renderTransactions();
+});
 function renderTransactions() {
   const query = $('search').value.trim().toLowerCase();
   const type = $('filter').value;
@@ -91,6 +120,7 @@ function renderTransactions() {
   $('emptyState').hidden = filtered.length !== 0;
   for (const t of filtered) {
     const tr = document.createElement('tr');
+    if (t.id === editingId) tr.className = 'editing-row';
     const description = document.createElement('td');
     description.textContent = t.description;
     const category = document.createElement('td');
@@ -104,6 +134,14 @@ function renderTransactions() {
     amount.className = t.type === 'income' ? 'money-income' : 'money-expense';
     amount.textContent = `${t.type === 'income' ? '+' : '−'}${money.format(t.amount)}`;
     const action = document.createElement('td');
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const edit = document.createElement('button');
+    edit.className = 'edit-transaction';
+    edit.type = 'button';
+    edit.textContent = 'Edit';
+    edit.setAttribute('aria-label', 'Edit ' + t.description);
+    edit.addEventListener('click', () => startEditing(t.id));
     const button = document.createElement('button');
     button.className = 'delete';
     button.textContent = '×';
@@ -113,10 +151,12 @@ function renderTransactions() {
     button.addEventListener('click', () => {
       if (!confirm(`Delete "${t.description}"?`)) return;
       transactions = transactions.filter((item) => item.id !== t.id);
+      if (editingId === t.id) resetTransactionForm();
       save();
       render();
     });
-    action.append(button);
+    actions.append(edit, button);
+    action.append(actions);
     tr.append(description, category, date, amount, action);
     body.append(tr);
   }
@@ -175,21 +215,33 @@ $('transactionForm').addEventListener('submit', (event) => {
     $('formMessage').textContent = 'Please enter a valid description, amount, and date.';
     return;
   }
-  transactions.push({
-    id: crypto.randomUUID(), description, amount, date,
-    type: $('type').value, category: $('category').value,
-    createdAt: Date.now()
-  });
+  const previous = transactions.slice();
+  if (editingId !== null) {
+    const index = transactions.findIndex(t => t.id === editingId);
+    if (index < 0) {
+      resetTransactionForm();
+      $('formMessage').textContent = 'Transaction not found. Please try again.';
+      return;
+    }
+    transactions[index] = {...transactions[index], description, amount, date,
+      type: $('type').value, category: $('category').value};
+  } else {
+    transactions.push({
+      id: crypto.randomUUID(), description, amount, date,
+      type: $('type').value, category: $('category').value,
+      createdAt: Date.now()
+    });
+  }
   try {
     save();
   } catch {
+    transactions = previous;
     $('formMessage').textContent = 'Could not save: browser storage may be full or disabled.';
-    transactions.pop();
     return;
   }
-  $('transactionForm').reset();
-  $('date').value = new Date().toLocaleDateString('en-CA');
-  $('formMessage').textContent = 'Transaction saved successfully.';
+  const wasEditing = editingId !== null;
+  resetTransactionForm();
+  $('formMessage').textContent = wasEditing ? 'Transaction updated successfully.' : 'Transaction saved successfully.';
   render();
 });
 $('search').addEventListener('input', renderTransactions);
