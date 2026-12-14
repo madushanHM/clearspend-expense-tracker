@@ -75,3 +75,6 @@
 
 /* Saved display currency; works in both light and pure-black themes. */
 .currency-control{display:flex;align-items:center;gap:8px}.currency-control label{margin:0;white-space:nowrap}.currency-control select{width:auto;max-width:210px;min-height:43px;padding:9px 10px;font-size:13px}[data-theme="dark"] .currency-control select{background:#000;color:#e6e6e6;border-color:#333}@media(max-width:600px){.currency-control{width:100%;justify-content:space-between}.currency-control select{flex:1;max-width:none}}
+
+/* Final mobile polish: keep tap targets comfortable and prevent horizontal overflow. */
+.header-actions{align-items:center}.header-actions .currency-control{min-width:0}.currency-control select{min-width:0}.bar-label span,.bar-label strong{min-width:0;overflow-wrap:anywhere}.row-actions button{min-height:36px}.category-chip button{min-width:28px;min-height:28px}.backup-upload:focus-within{outline:2px solid #777;outline-offset:2px}@media(max-width:420px){.main{padding-left:12px;padding-right:12px}.panel{padding:16px}.filters{flex-wrap:wrap}.filters input{min-width:140px}.filters select{flex:1;min-width:110px}.header-actions{gap:8px}.header-actions .theme-toggle,.header-actions #exportBtn{min-height:44px}}
