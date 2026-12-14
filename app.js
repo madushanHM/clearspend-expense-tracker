@@ -412,7 +412,7 @@ function validateBackup(data) {
         !['income', 'expense'].includes(t.type) ||
         typeof t.amount !== 'number' || !Number.isFinite(t.amount) ||
         t.amount <= 0 || t.amount > 999999999 ||
-        typeof t.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(t.date) ||
+        typeof t.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) ||
         Number.isNaN(new Date(t.date + 'T00:00:00').getTime()) ||
         (t.createdAt !== undefined && (!Number.isFinite(t.createdAt) || t.createdAt < 0))) {
       throw new Error('The backup contains an invalid transaction.');
