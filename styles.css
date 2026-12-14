@@ -25,3 +25,27 @@
 [data-theme="dark"] .positive,[data-theme="dark"] .money-income{color:#54d9ad}
 [data-theme="dark"] .negative,[data-theme="dark"] .money-expense{color:#ff9297}
 @media(max-width:680px){.header-actions{width:100%}.header-actions .outline{flex:1;padding:11px 8px;font-size:13px}}
+
+/* Neutral charcoal dark theme, inspired by ChatGPT's near-black surfaces. */
+:root[data-theme="dark"]{color-scheme:dark;background:#212121;color:#f4f4f4}
+[data-theme="dark"] body,[data-theme="dark"] .main{background:#212121;color:#f4f4f4}
+[data-theme="dark"] .sidebar{background:#171717;color:#f4f4f4}
+[data-theme="dark"] .nav-item{background:#303030;color:#f4f4f4}
+[data-theme="dark"] .sidebar-bottom{color:#b4b4b4}
+[data-theme="dark"] .panel,[data-theme="dark"] .metric:not(.balance){background:#2f2f2f;border-color:#424242;box-shadow:none}
+[data-theme="dark"] .metric.balance{background:#383838;border-color:#484848;color:#f4f4f4}
+[data-theme="dark"] .outline{background:#303030;border-color:#505050;color:#f4f4f4}
+[data-theme="dark"] .outline:hover{background:#414141}
+[data-theme="dark"] input,[data-theme="dark"] select{background:#212121;color:#f4f4f4;border-color:#555}
+[data-theme="dark"] input:focus,[data-theme="dark"] select:focus{border-color:#b4b4b4;box-shadow:0 0 0 3px #ffffff18}
+[data-theme="dark"] input::placeholder{color:#999}
+[data-theme="dark"] label,[data-theme="dark"] .bar-label{color:#e5e5e5}
+[data-theme="dark"] .eyebrow,[data-theme="dark"] .muted,[data-theme="dark"] .metric-label,[data-theme="dark"] .balance .metric-label,[data-theme="dark"] .sub,[data-theme="dark"] .monthly-value,[data-theme="dark"] .monthly-label,[data-theme="dark"] #budgetStatus,[data-theme="dark"] th,[data-theme="dark"] footer,[data-theme="dark"] .empty,[data-theme="dark"] .chart-empty{color:#b4b4b4}
+[data-theme="dark"] .pill{background:#414141;color:#dedede}
+[data-theme="dark"] th{border-bottom-color:#484848}
+[data-theme="dark"] td{border-bottom-color:#414141}
+[data-theme="dark"] .bar-track,[data-theme="dark"] .monthly-track,[data-theme="dark"] .budget-track{background:#474747}
+[data-theme="dark"] .positive,[data-theme="dark"] .money-income{color:#65d9ae}
+[data-theme="dark"] .negative,[data-theme="dark"] .money-expense{color:#ff9b9b}
+[data-theme="dark"] .primary{background:#ededed;color:#171717}
+[data-theme="dark"] .primary:hover{background:#d2d2d2}
