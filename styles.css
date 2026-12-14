@@ -55,3 +55,11 @@
 [data-theme="dark"] .primary:hover{background:#4a4a4a}
 [data-theme="dark"] .primary:focus-visible,[data-theme="dark"] .outline:focus-visible{outline:2px solid #9b9b9b;outline-offset:2px}
 [data-theme="dark"] input[type="date"]{color-scheme:dark}
+
+/* True-black OLED theme: black page, panels, sidebar and controls. */
+:root[data-theme="dark"]{background:#000;color:#e6e6e6;color-scheme:dark}
+[data-theme="dark"] body,[data-theme="dark"] .shell,[data-theme="dark"] .main,[data-theme="dark"] .sidebar,[data-theme="dark"] .panel,[data-theme="dark"] .metric,[data-theme="dark"] .metric.balance,[data-theme="dark"] .metric:not(.balance),[data-theme="dark"] .nav-item,[data-theme="dark"] .outline,[data-theme="dark"] .primary,[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .pill{background:#000;color:#e6e6e6;box-shadow:none}
+[data-theme="dark"] .panel,[data-theme="dark"] .metric,[data-theme="dark"] .metric.balance,[data-theme="dark"] .metric:not(.balance),[data-theme="dark"] .outline,[data-theme="dark"] .primary,[data-theme="dark"] input,[data-theme="dark"] select{border:1px solid #333}
+[data-theme="dark"] .outline:hover,[data-theme="dark"] .primary:hover{background:#101010}
+[data-theme="dark"] .bar-track,[data-theme="dark"] .monthly-track,[data-theme="dark"] .budget-track{background:#181818}
+[data-theme="dark"] th,[data-theme="dark"] td{border-bottom-color:#252525}
