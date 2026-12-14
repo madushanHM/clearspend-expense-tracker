@@ -111,11 +111,46 @@ function renderTransactions() {
   }
 }
 
+
+function renderMonthlyChart() {
+  const chart = $('monthlyChart');
+  chart.replaceChildren();
+  const now = new Date();
+  const months = [];
+  for (let offset = 5; offset >= 0; offset--) {
+    const monthDate = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const monthKey = monthDate.getFullYear() + '-' + String(monthDate.getMonth() + 1).padStart(2, '0');
+    const spent = sum(transactions.filter(t => t.type === 'expense' && t.date.startsWith(monthKey)));
+    months.push({label: monthDate.toLocaleDateString('en-US', {month: 'short'}), spent, key: monthKey});
+  }
+  const largest = Math.max(1, ...months.map(m => m.spent));
+  for (const month of months) {
+    const column = document.createElement('div');
+    column.className = 'monthly-column';
+    const value = document.createElement('span');
+    value.className = 'monthly-value';
+    value.textContent = money.format(month.spent);
+    const track = document.createElement('div');
+    track.className = 'monthly-track';
+    const fill = document.createElement('div');
+    fill.className = 'monthly-fill';
+    fill.style.height = (month.spent / largest * 100) + '%';
+    track.append(fill);
+    const label = document.createElement('span');
+    label.className = 'monthly-label';
+    label.textContent = month.label;
+    column.title = month.key + ': ' + money.format(month.spent);
+    column.append(value, track, label);
+    chart.append(column);
+  }
+}
+
 function render() {
   renderSummary();
   renderChart();
   renderTransactions();
   renderBudget();
+  renderMonthlyChart();
 }
 
 $('date').value = new Date().toLocaleDateString('en-CA');
